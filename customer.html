@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>BankFlow Loan Chat</title>
+    <style>
+        :root {
+            --bg-1: #f3f8ff;
+            --bg-2: #e7eef9;
+            --panel: #ffffff;
+            --ink-1: #10233d;
+            --ink-2: #3c4e66;
+            --brand-1: #0f5fa8;
+            --brand-2: #1883d7;
+            --accent: #0b7f6b;
+            --warn: #b83f3f;
+            --line: #d6e1ee;
+            --agent-bg: #edf3fa;
+            --customer-bg: linear-gradient(135deg, #116cb8, #1d8de0);
+            --radius-lg: 18px;
+            --radius-md: 12px;
+            --radius-sm: 9px;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Trebuchet MS", "Gill Sans", Verdana, sans-serif;
+            padding: 10px;
+            color: var(--ink-1);
+            background:
+                radial-gradient(circle at 10% 10%, rgba(24, 131, 215, 0.15) 0, rgba(24, 131, 215, 0) 40%),
+                radial-gradient(circle at 90% 80%, rgba(11, 127, 107, 0.16) 0, rgba(11, 127, 107, 0) 42%),
+                linear-gradient(160deg, var(--bg-1), var(--bg-2));
+        }
+
+        #chat-wrap {
+            width: 100%;
+            min-height: calc(100vh - 20px);
+            margin: 0;
+            background: var(--panel);
+            border-radius: var(--radius-lg);
+            padding: 18px;
+            border: 1px solid var(--line);
+            box-shadow: 0 18px 35px rgba(16, 35, 61, 0.14);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #chat-wrap::before {
+            content: "";
+            position: absolute;
+            top: -70px;
+            right: -70px;
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(24, 131, 215, 0.28), rgba(24, 131, 215, 0));
+            pointer-events: none;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+            border-bottom: 1px solid var(--line);
+            padding-bottom: 10px;
+            position: relative;
+            z-index: 1;
+        }
+
+        #ui-title {
+            font-family: Cambria, Georgia, "Times New Roman", serif;
+            letter-spacing: 0.3px;
+            color: #0e2e52;
+        }
+
+        #quality-tag {
+            font-size: 11px;
+            background: linear-gradient(135deg, #0b7f6b, #13a589);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-weight: 700;
+            margin-top: 5px;
+            display: inline-block;
+            box-shadow: 0 6px 14px rgba(11, 127, 107, 0.22);
+        }
+
+        .trust-note {
+            margin: 6px 0 12px;
+            font-size: 12px;
+            color: var(--ink-2);
+            background: #f4f9ff;
+            border: 1px solid #d8e7f7;
+            border-radius: 999px;
+            padding: 7px 10px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #display {
+            height: auto;
+            min-height: 260px;
+            flex: 1;
+            overflow-y: scroll;
+            overflow-x: hidden;
+            border: 1px solid var(--line);
+            padding: 12px;
+            margin-bottom: 12px;
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(180deg, #fdfefe, #f5f9fd);
+            border-radius: var(--radius-md);
+            scrollbar-width: thin;
+            scrollbar-color: #9ebad6 #eaf1f8;
+            scroll-behavior: smooth;
+        }
+
+        #display::-webkit-scrollbar { width: 10px; }
+        #display::-webkit-scrollbar-track { background: #eaf1f8; border-radius: 12px; }
+        #display::-webkit-scrollbar-thumb { background: #9ebad6; border-radius: 12px; border: 2px solid #eaf1f8; }
+
+        .msg {
+            padding: 10px 13px;
+            border-radius: 14px;
+            margin: 4px 0;
+            max-width: 88%;
+            font-size: 14px;
+            line-height: 1.45;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+            animation: msgIn 180ms ease-out;
+        }
+
+        @keyframes msgIn {
+            from { opacity: 0; transform: translateY(3px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .customer {
+            align-self: flex-end;
+            background: var(--customer-bg);
+            color: #fff;
+            border-bottom-right-radius: 4px;
+        }
+
+        .agent {
+            align-self: flex-start;
+            background: var(--agent-bg);
+            color: #10263f;
+            border: 1px solid #d7e3f1;
+            border-bottom-left-radius: 4px;
+        }
+
+        #ui-quick-samples {
+            color: #164168;
+            letter-spacing: 0.2px;
+        }
+
+        #samples {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .sample-btn {
+            font-size: 12px;
+            padding: 8px;
+            cursor: pointer;
+            border: 1px solid #d3e1ef;
+            border-radius: var(--radius-sm);
+            background: #fff;
+            color: #1a3f62;
+            transition: 0.18s;
+            text-align: left;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .sample-btn:hover {
+            background: #eef6ff;
+            border-color: #9dc4eb;
+            transform: translateY(-1px);
+        }
+
+        .toggle-btn {
+            cursor: pointer;
+            padding: 7px 13px;
+            border-radius: 999px;
+            border: 1px solid #99c1e7;
+            background: #f4faff;
+            color: #0f5fa8;
+            font-weight: 700;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 7px;
+        }
+
+        input {
+            flex: 1;
+            padding: 11px 12px;
+            border: 1px solid #c9dced;
+            border-radius: var(--radius-sm);
+            outline: none;
+            font-size: 14px;
+            background: #fbfdff;
+        }
+
+        input:focus {
+            border-color: #80afe0;
+            box-shadow: 0 0 0 3px rgba(24, 131, 215, 0.14);
+        }
+
+        button#send-btn {
+            padding: 11px 15px;
+            background: linear-gradient(135deg, var(--brand-1), var(--brand-2));
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-weight: 700;
+            min-width: 78px;
+        }
+
+        #end-btn {
+            margin-top: 14px;
+            width: 100%;
+            padding: 11px;
+            background: linear-gradient(135deg, #c24f4f, var(--warn));
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+        #summary-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(6, 20, 35, 0.66);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 22px;
+            border-radius: 14px;
+            max-width: 480px;
+            width: 100%;
+            box-shadow: 0 14px 30px rgba(0,0,0,0.26);
+            border: 1px solid #dbe6f2;
+        }
+
+        .modal-content h3 {
+            margin-top: 0;
+            color: #1f3f61;
+            border-bottom: 1px solid #e6edf5;
+            padding-bottom: 10px;
+        }
+
+        .modal-content pre {
+            background: #f5f9fd;
+            padding: 13px;
+            border-radius: var(--radius-sm);
+            white-space: pre-wrap;
+            font-size: 13px;
+            border-left: 4px solid #1a7ecc;
+            color: #274665;
+        }
+
+        .close-modal {
+            width: 100%;
+            padding: 10px;
+            background: linear-gradient(135deg, #0d8d74, #14a98a);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            margin-top: 15px;
+            font-weight: 700;
+        }
+
+        @media (max-width: 640px) {
+            body { padding: 12px; }
+            #chat-wrap { padding: 14px; border-radius: 14px; min-height: calc(100vh - 24px); }
+            #samples { grid-template-columns: 1fr; }
+            .header { gap: 8px; }
+            .toggle-btn { padding: 6px 10px; font-size: 12px; }
+            #display { min-height: 300px; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="chat-wrap">
+    <div class="header">
+        <div>
+            <h3 id="ui-title" style="margin:0;">BankFlow Loan Desk</h3>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <small><span id="timer-label">Duration</span>: <span id="timer-display">00:00</span></small>
+                <div id="quality-tag">Loan SOP Quality: 0/7</div>
+            </div>
+        </div>
+        <button id="lang-toggle" class="toggle-btn" onclick="toggleLang()">हिन्दी</button>
+    </div>
+
+    <div class="trust-note">Loan guidance only. Never share OTP, PIN, CVV, password, or full card details.</div>
+    <div id="display"></div>
+
+    <div id="ui-quick-samples" style="font-size: 12px; font-weight: bold; margin-bottom: 8px;">Loan & Service Quick Samples:</div>
+    <div id="samples">
+        <button class="sample-btn" id="s1" onclick="sendSample(0)"></button>
+        <button class="sample-btn" id="s2" onclick="sendSample(1)"></button>
+        <button class="sample-btn" id="s3" onclick="sendSample(2)"></button>
+        <button class="sample-btn" id="s4" onclick="sendSample(3)"></button>
+        <button class="sample-btn" id="s5" onclick="sendSample(4)"></button>
+        <button class="sample-btn" id="s6" onclick="sendSample(5)"></button>
+        <button class="sample-btn" id="s7" onclick="sendSample(6)"></button>
+        <button class="sample-btn" id="s8" onclick="sendSample(7)"></button>
+        <button class="sample-btn" id="s9" onclick="sendSample(8)"></button>
+        <button class="sample-btn" id="s10" onclick="sendSample(9)"></button>
+    </div>
+
+    <div class="input-area">
+        <input id="txt" placeholder="Type your loan query..." onkeypress="if(event.key==='Enter') send()">
+        <button id="send-btn" onclick="send()">Send</button>
+    </div>
+
+    <button id="end-btn" onclick="endSession()">🛑 End Session & Generate Summary</button>
+</div>
+
+<div id="summary-modal">
+    <div class="modal-content">
+        <h3>Loan CRM Chat Summary</h3>
+        <p style="font-size: 12px; color: #666;">AI has generated the following log for the CRM:</p>
+        <pre id="summary-text">Generating summary...</pre>
+        <button class="close-modal" onclick="closeModal()">Done & Close Chat</button>
+    </div>
+</div>
+
+<script>
+    const socket = new WebSocket(`ws://${window.location.hostname}:8767`);
+    let currentLang = 'en';
+    let chatHistory = []; 
+
+    socket.onopen = () => {
+        socket.send(JSON.stringify({ action: "register", client: "customer" }));
+    };
+
+    // --- TIMER VARIABLES ---
+    let startTime = Date.now(); 
+    let timerInterval;
+
+    const uiTrans = {
+        'en': { title: 'BankFlow Loan Desk', timer: 'Duration', quick: 'Loan & Service Quick Samples:', ph: 'Type your loan query...', send: 'Send', toggle: 'हिन्दी', langName: 'English', quality: 'Loan SOP Quality', end: '🛑 End Session & Generate Summary' },
+        'hi': { title: 'ग्राहक सहायता', timer: 'अवधि', quick: 'त्वरित नमूने:', ph: 'संदेश लिखें...', send: 'भेजें', toggle: 'English', langName: 'Hindi', quality: 'SOP गुणवत्ता', end: '🛑 सत्र समाप्त करें और सारांश प्राप्त करें' }
+    };
+
+    // --- TIMER FUNCTION ---
+    function startTimer() {
+        timerInterval = setInterval(() => {
+            const now = Date.now();
+            const diff = Math.floor((now - startTime) / 1000);
+            const mins = Math.floor(diff / 60).toString().padStart(2, '0');
+            const secs = (diff % 60).toString().padStart(2, '0');
+            document.getElementById('timer-display').innerText = `${mins}:${secs}`;
+        }, 1000);
+    }
+
+    function send() {
+        const input = document.getElementById("txt");
+        const text = input.value.trim();
+        
+        if (text && socket.readyState === WebSocket.OPEN) {
+            const payload = {
+                role: "customer",
+                text: text,
+                language: currentLang === 'en' ? 'English' : 'Hindi'
+            };
+            socket.send(JSON.stringify(payload));
+            input.value = "";
+        }
+    }
+
+    function sendSample(index) {
+        const samples = {
+            'en': ["Hi", "I need a personal loan", "I want a home loan", "Tell me education loan interest", "What is vehicle loan tenure?", "How is EMI calculated?", "Am I eligible for loan?", "Change my phone number", "My credit card is blocked", "Please forward my loan request"],
+            'hi': ["नमस्ते", "मुझे पर्सनल लोन चाहिए", "मुझे होम लोन चाहिए", "एजुकेशन लोन का ब्याज बताएं", "व्हीकल लोन की अवधि क्या है?", "EMI कैसे निकलती है?", "क्या मैं लोन के लिए योग्य हूं?", "मेरा फोन नंबर बदलना है", "मेरा क्रेडिट कार्ड ब्लॉक है", "कृपया मेरी लोन रिक्वेस्ट आगे भेजें"]
+        };
+        const text = samples[currentLang][index];
+        document.getElementById("txt").value = text;
+        send();
+    }
+
+    function toggleLang() {
+        currentLang = (currentLang === 'en') ? 'hi' : 'en';
+        updateUI();
+    }
+
+    function updateUI() {
+        const dict = uiTrans[currentLang];
+        document.getElementById('ui-title').innerText = dict.title;
+        document.getElementById('timer-label').innerText = dict.timer;
+        document.getElementById('ui-quick-samples').innerText = dict.quick;
+        document.getElementById('txt').placeholder = dict.ph;
+        document.getElementById('send-btn').innerText = dict.send;
+        document.getElementById('lang-toggle').innerText = dict.toggle;
+        document.getElementById('end-btn').innerText = dict.end;
+
+        const samples = {
+            'en': ["Hi", "I need a personal loan", "I want a home loan", "Tell me education loan interest", "What is vehicle loan tenure?", "How is EMI calculated?", "Am I eligible for loan?", "Change my phone number", "My credit card is blocked", "Please forward my loan request"],
+            'hi': ["नमस्ते", "मुझे पर्सनल लोन चाहिए", "मुझे होम लोन चाहिए", "एजुकेशन लोन का ब्याज बताएं", "व्हीकल लोन की अवधि क्या है?", "EMI कैसे निकलती है?", "क्या मैं लोन के लिए योग्य हूं?", "मेरा फोन नंबर बदलना है", "मेरा क्रेडिट कार्ड ब्लॉक है", "कृपया मेरी लोन रिक्वेस्ट आगे भेजें"]
+        };
+
+        for (let i = 0; i < 10; i++) {
+            document.getElementById(`s${i+1}`).innerText = samples[currentLang][i];
+        }
+    }
+
+    socket.onmessage = (e) => {
+        const d = JSON.parse(e.data);
+        
+        
+        if(d.text) {
+            display.innerHTML += `<div class="msg ${d.role}">${d.text}</div>`;
+            display.scrollTop = display.scrollHeight;
+            chatHistory.push({ role: d.role, text: d.text });
+        }
+
+        if (d.type === 'summary_result') {
+            document.getElementById('summary-text').innerText = d.summary;
+            return;
+        }
+
+        if(d.followed_parameters) {
+            const score = d.followed_parameters.length;
+            document.getElementById("quality-tag").innerText = `${uiTrans[currentLang].quality}: ${score}/7`;
+            document.getElementById("quality-tag").style.background = score < 3 ? "#e67e22" : "#2ecc71";
+        }
+    };
+
+    function endSession() {
+        clearInterval(timerInterval); // Stop clock
+        document.getElementById('summary-modal').style.display = 'flex';
+        socket.send(JSON.stringify({
+            action: "get_summary",
+            history: chatHistory
+        }));
+    }
+
+    function closeModal() {
+        location.reload(); 
+    }
+
+    // Initialize UI and Clock
+    updateUI();
+    startTimer();
+</script>
+
+</body>
+</html>

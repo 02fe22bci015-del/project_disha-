@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Agent Dashboard v3 - Competitive Scoring</title>
+    <style>
+        /* ... Keeping all your existing CSS ... */
+        body { font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; height: 95vh; padding: 20px; background: #f4f7f6; overflow: hidden; margin: 0;}
+        #header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; background: #fff; padding: 10px 20px; border-radius: 8px; border: 1px solid #ddd; flex-shrink: 0; }
+        .timer-container { display: flex; gap: 20px; align-items: center; }
+        .timer-box { text-align: right; line-height: 1.2; }
+        .timer-label { font-size: 9px; color: #999; text-transform: uppercase; font-weight: bold; }
+        #live-clock { font-weight: bold; color: #333; font-family: monospace; font-size: 1.2em; }
+        #call-duration { font-weight: bold; color: #e74c3c; font-family: monospace; font-size: 1.2em; }
+        #choice-panel { display: flex; gap: 15px; margin-bottom: 15px; height: 300px; flex-shrink: 0; }
+        .choice-card { flex: 1; padding: 15px; border-radius: 12px; border: 2px solid #ddd; background: white; display: flex; flex-direction: column; gap: 10px; transition: all 0.3s ease; position: relative; min-width: 0; }
+        .card-top-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-shrink: 0; }
+        .title-group { display: flex; align-items: center; gap: 8px; overflow: hidden; flex: 1; }
+        .emotion-badge { padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; background: #eee; color: #555; border: 1px solid #ccc; white-space: nowrap; }
+        
+        /* Latency Badge Style */
+        .latency-badge { font-size: 10px; color: #2196f3; background: #e3f2fd; padding: 2px 6px; border-radius: 4px; border: 1px solid #bbdefb; font-family: monospace; }
+
+        .score-tag { color: white; padding: 2px 10px; border-radius: 10px; font-size: 12px; font-weight: bold; white-space: nowrap; }
+        .suggestion-scroll-area { flex: 1; overflow-y: auto; margin-top: 5px; padding-right: 5px; word-wrap: break-word; }
+        .sop-mini-table { font-size: 11px; border-top: 1px solid #eee; padding-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: auto; flex-shrink: 0; }
+        .mini-item { padding: 2px 5px; border-radius: 4px; background: #f9f9f9; color: #999; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .mini-met { background: #e8f5e9; color: #2e7d32; font-weight: bold; border: 1px solid #a5d6a7; }
+        .winner-highlight { border-color: #2ecc71 !important; box-shadow: 0 0 15px rgba(46, 204, 113, 0.3); transform: scale(1.01); }
+        .ai-card { border-left: 8px solid #2196f3; }
+        #main { display: flex; gap: 20px; flex: 1; min-height: 0; }
+        #chat { flex: 2; background: white; padding: 15px; border-radius: 8px; border: 1px solid #ddd; overflow-y: auto; display: flex; flex-direction: column; }
+        #sop-sidebar { flex: 1; background: #333; color: white; padding: 15px; border-radius: 8px; display: flex; flex-direction: column; }
+        .sop-item-global { padding: 10px; border-bottom: 1px solid #444; font-size: 13px; }
+        .global-met { color: #2ecc71; font-weight: bold; }
+        .msg-time { display: block; font-size: 10px; opacity: 0.5; margin-bottom: 2px; }
+        .agent { color: #0084ff; text-align: right; margin: 8px 0; align-self: flex-end; background: #eef7ff; padding: 10px; border-radius: 10px; max-width: 80%; }
+        .customer { color: #27ae60; text-align: left; margin: 8px 0; align-self: flex-start; background: #f0fff4; padding: 10px; border-radius: 10px; max-width: 80%; border-left: 4px solid #27ae60; }
+        #controls { margin-top: 15px; display: flex; gap: 10px; flex-shrink: 0; }
+        input { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 5px; }
+        button { padding: 10px 25px; background: #0084ff; color: white; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; }
+
+        .end-btn { background: #e74c3c !important; }
+        .end-btn:hover { background: #c0392b !important; }
+        
+        #summary-modal { 
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(0,0,0,0.7); z-index: 1000; justify-content: center; align-items: center; 
+        }
+        .modal-content { 
+            background: white; padding: 25px; border-radius: 12px; width: 450px; 
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5); border-top: 10px solid #0084ff;
+        }
+        .modal-content h2 { margin-top: 0; color: #333; font-size: 1.2em; }
+        #summary-text { 
+            background: #f9f9f9; padding: 15px; border-radius: 8px; border: 1px solid #ddd;
+            font-size: 14px; line-height: 1.6; color: #444; white-space: pre-wrap; margin: 15px 0;
+        }
+        .modal-close-btn { width: 100%; padding: 12px; background: #2ecc71; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div id="header-bar">
+        <span style="font-weight: bold; color: #555;">SOP COMPLIANCE SYSTEM</span>
+        <div class="timer-container">
+            <div class="timer-box">
+                <div class="timer-label">Live Clock</div>
+                <div id="live-clock">00:00:00</div>
+            </div>
+            <div class="timer-box" style="border-left: 2px solid #eee; padding-left: 15px;">
+                <div class="timer-label">Call Duration</div>
+                <div id="call-duration">00:00</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="choice-panel">
+        <div id="ai-card" class="choice-card ai-card">
+            <div class="card-top-row">
+                <div class="title-group">
+                    <span style="font-weight: bold; color: #2196f3; font-size: 13px;">✨ AI SUGGESTION</span>
+                    <div id="ai-latency" class="latency-badge">--s</div>
+                    <div id="ai-emotion" class="emotion-badge">Neutral 😐</div>
+                </div>
+                <span id="ai-score-tag" class="score-tag" style="background: #2196f3;">Score: 0</span>
+            </div>
+            <div class="suggestion-scroll-area"><div id="ai-text" style="font-size: 13px; color: #555;">Waiting...</div></div>
+            <div class="sop-mini-table" id="ai-sop-list"></div>
+        </div>
+
+    </div>
+
+    <div id="main">
+        <div id="chat"></div>
+        <div id="sop-sidebar">
+            <h2 style="text-align: center; margin-bottom: 5px;">LIVE SCORE</h2>
+            <div id="global-score-big" style="font-size: 40px; text-align: center; color: #2ecc71;">0/7</div>
+            <hr style="width: 100%; border: 0; border-top: 1px solid #555; margin: 15px 0;">
+            <div id="global-sop-list" style="overflow-y: auto;"></div>
+        </div>
+    </div>
+
+    <div id="controls">
+        <input id="in" placeholder="Type your agent reply..." onkeypress="if(event.key==='Enter') send()">
+        <button onclick="useAi()">Agent</button>
+        <button onclick="send()">Send Reply</button>
+        <button class="end-btn" onclick="endCall()">🛑 End Call</button>
+    </div>
+
+    <div id="summary-modal">
+        <div class="modal-content">
+            <h2>Call Summary (CRM Log)</h2>
+            <div id="summary-text">AI is generating the summary...</div>
+            <button class="modal-close-btn" onclick="window.location.reload()">Save & Start New Call</button>
+        </div>
+    </div>
+
+    <script>
+        let startTime = Date.now();
+        let chatLogs = []; 
+
+        function updateClocks() {
+            const now = new Date();
+            document.getElementById('live-clock').innerText = now.toLocaleTimeString();
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const m = Math.floor(elapsed / 60).toString().padStart(2, '0');
+            const s = (elapsed % 60).toString().padStart(2, '0');
+            document.getElementById('call-duration').innerText = `${m}:${s}`;
+        }
+        setInterval(updateClocks, 1000);
+
+        const socket = new WebSocket(`ws://${window.location.hostname}:8767`);
+        let masterSops = [];
+        let latestAiSuggestion = "";
+
+        socket.onopen = () => {
+            socket.send(JSON.stringify({ action: "register", client: "assistant" }));
+        };
+
+        fetch('/sop_parameters').then(r=>r.json()).then(d=> {
+            masterSops = d.parameters;
+            renderGlobalSop([]);
+            initMiniTables();
+        });
+
+        function initMiniTables() {
+            const aiList = document.getElementById("ai-sop-list");
+            aiList.innerHTML = "";
+            masterSops.forEach(s => {
+                aiList.innerHTML += `<div class="mini-item" data-sop="${s}">${s.substring(0,14)}..</div>`;
+            });
+        }
+
+        socket.onmessage = (e) => {
+            const d = JSON.parse(e.data);
+            const chat = document.getElementById("chat");
+            const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            // Handle Summary Result
+            if(d.type === "summary_result") {
+                document.getElementById("summary-text").innerText = d.summary;
+                return;
+            }
+
+            if(d.text) {
+                chat.innerHTML += `
+                    <div class="${d.role}">
+                        <span class="msg-time">${timeStr}</span>
+                        <b>${d.role.toUpperCase()}:</b> ${d.text}
+                    </div>`;
+                chat.scrollTop = chat.scrollHeight;
+                chatLogs.push({ role: d.role, text: d.text });
+            }
+
+            // Update Latency Display
+            if(d.llm_latency) {
+                document.getElementById("ai-latency").innerText = d.llm_latency + "s";
+            }
+
+            if(d.emotion) {
+                const aiBadge = document.getElementById("ai-emotion");
+                aiBadge.innerText = d.emotion;
+                let color = d.emotion.includes("Angry") ? "#ffdada" : (d.emotion.includes("Happy") ? "#d4edda" : "#eee");
+                aiBadge.style.background = color;
+            }
+
+            if(d.type === "agent_suggestions" && d.ai_suggestion) {
+                latestAiSuggestion = d.ai_suggestion;
+                document.getElementById("ai-text").innerText = d.ai_suggestion;
+                updateMiniTable("ai-sop-list", d.ai_params || []);
+                document.getElementById("ai-score-tag").innerText = "Score: " + (d.ai_params?.length || 0);
+            }
+
+            if(d.followed_parameters) {
+                renderGlobalSop(d.followed_parameters);
+                document.getElementById("global-score-big").innerText = `${d.followed_parameters.length}/${masterSops.length}`;
+            }
+        };
+
+        function updateMiniTable(containerId, metParams) {
+            const items = document.querySelectorAll(`#${containerId} .mini-item`);
+            const normMet = metParams.map(p => p.toLowerCase().trim());
+            items.forEach(item => {
+                const isMet = normMet.includes(item.getAttribute('data-sop').toLowerCase().trim());
+                item.className = isMet ? "mini-item mini-met" : "mini-item";
+            });
+        }
+
+        function renderGlobalSop(followed) {
+            const list = document.getElementById("global-sop-list");
+            list.innerHTML = "";
+            const norm = followed.map(s => s.toLowerCase().trim());
+            masterSops.forEach(s => {
+                const isMet = norm.includes(s.toLowerCase().trim());
+                list.innerHTML += `<div class="sop-item-global ${isMet?'global-met':''}">${s}</div>`;
+            });
+        }
+
+        function endCall() {
+            document.getElementById("summary-modal").style.display = "flex";
+            socket.send(JSON.stringify({
+                action: "get_summary",
+                history: chatLogs
+            }));
+        }
+
+        function useAi() {
+            if (latestAiSuggestion) {
+                document.getElementById("in").value = latestAiSuggestion;
+            }
+        }
+
+        function send() {
+            const input = document.getElementById("in");
+            const text = input.value.trim();
+            if (!text || socket.readyState !== WebSocket.OPEN) return;
+
+            socket.send(JSON.stringify({
+                role: "agent",
+                text: text
+            }));
+            input.value = "";
+        }
+    </script>
+</body>
+</html>
